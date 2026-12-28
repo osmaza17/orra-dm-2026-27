@@ -1,4 +1,4 @@
-"""Every number and figure of the report. Run it from this folder: python experiments.py
+"""The numbers of every table and figure of the report. Run it from this folder: python experiments.py
 
 It writes results/results.json and results/*.pdf. A part can run alone: python experiments.py cars
 """
@@ -6,16 +6,20 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 sys.path.append("python/")
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")  # the cars run in several processes
 
 import matplotlib.pyplot as plt
 import numpy as np
 from cars import CRITERIA, DIRECTION, load_cars, to_pairs
 from data import Dataloader
 from metrics import ClusterIntersection, PairsExplained
-from models import HeuristicModel, TwoClustersMIP
-from scipy.special import logsumexp
+from models import HeuristicModel, TwoClustersMIP, UTAModel
+from scipy.optimize import minimize
+from scipy.special import log_softmax, logsumexp
 from sklearn.cluster import KMeans
 
 EXPLAINED, INTERSECTION = PairsExplained(), ClusterIntersection()
@@ -55,6 +59,21 @@ def save(figure, name):
     plt.close(figure)
 
 
+def invented(seed, n=2000):
+    """New pairs like the ones of dataset_4, where both clusters explain only 1 % of the pairs."""
+    rng = np.random.default_rng(seed)
+    truth = UTAModel(5, 2)
+    truth.low, truth.span = np.zeros(4), np.ones(4)
+    truth.weights = rng.dirichlet(np.full(20, 0.5), size=2).reshape(2, 4, 5)
+    A, B = rng.random((60000, 4)), rng.random((60000, 4))
+    gain = truth.predict_utility(A) - truth.predict_utility(B)
+    agree = gain[:, 0] * gain[:, 1] > 0
+    kept = np.r_[np.flatnonzero(~agree)[: int(0.99 * n)], np.flatnonzero(agree)[: int(0.01 * n)]]
+    Z = rng.integers(0, 2, len(kept))
+    right = (gain[kept, Z] > 0)[:, None]
+    return np.where(right, A[kept], B[kept]), np.where(right, B[kept], A[kept]), Z
+
+
 def mip():
     X, Y, Z = load("dataset_4")
     everything = np.arange(len(X))
@@ -68,7 +87,21 @@ def mip():
         out["splits"][seed] = {
             "MIP": scores(timed(TwoClustersMIP(), X[train], Y[train]), X, Y, Z, train, test),
             "heuristic": scores(timed(HeuristicModel(2), X[train], Y[train]), X, Y, Z, train, test),
-            "mixture (t = 1)": scores(timed(HeuristicModel(2, sharpness=1), X[train], Y[train]), X, Y, Z, train, test)}
+            "sharpness": {t: scores(timed(HeuristicModel(2, sharpness=t), X[train], Y[train]), X, Y, Z, train, test)
+                          for t in (1, 2, 5, 10)}}
+
+    out["invented"] = {}
+    for seed in range(100, 120):
+        Xi, Yi, Zi = invented(seed)
+        out["invented"][seed] = {}
+        for name, model in (("MIP", TwoClustersMIP(time_limit=60)), ("heuristic", HeuristicModel(2))):
+            out["invented"][seed][name] = scores(timed(model, Xi, Yi), Xi, Yi, Zi, everything, everything)
+        print(seed, out["invented"][seed], flush=True)
+
+    # the same products, paired at random: do the clusters really disagree?
+    products = np.random.RandomState(0).permutation(np.concatenate([X, Y]))
+    gain = full.predict_utility(products[: len(X)]) - full.predict_utility(products[len(X):])
+    out["random_pairs"] = {"explained": float((gain.max(axis=1) > 0).mean()), "agree": float((gain.prod(axis=1) > 0).mean())}
 
     train, test = split(len(X), 0)
     out["epsilon"] = {}
@@ -83,15 +116,8 @@ def mip():
         Xn, Yn = np.where(flip[:, None], Y, X), np.where(flip[:, None], X, Y)
         model = timed(TwoClustersMIP(time_limit=60), Xn, Yn)
         out["reversed"][share] = {"explained": EXPLAINED.from_model(model, Xn, Yn),
-                                  "rand": INTERSECTION.from_model(model, X, Y, Z), "error": model.total_error}
-
-    # the same MIP on dataset_10, with more and more pairs
-    X10, Y10, Z10 = load("dataset_10")
-    out["scaling"] = {}
-    for n in (250, 500, 1000, 2000, 4000):
-        model = timed(TwoClustersMIP(n_clusters=3, time_limit=120), X10[:n], Y10[:n])
-        test = np.arange(32000, len(X10))
-        out["scaling"][n] = scores(model, X10, Y10, Z10, np.arange(n), test) | {"error": model.total_error}
+                                  "rand": INTERSECTION.from_model(model, Xn, Yn, Z),
+                                  "rand_original_pairs": INTERSECTION.from_model(model, X, Y, Z), "error": model.total_error}
 
     breakpoints, values = full.marginal_functions()
     figure, axes = plt.subplots(1, 4, figsize=(7, 1.9), sharey=True)
@@ -113,6 +139,19 @@ def mip():
     axis.set_ylabel("$u_2(x)-u_2(y)$")
     axis.legend(markerscale=3, loc="lower left")
     save(figure, "mip_pairs")
+    return out
+
+
+def scaling():
+    """The MIP on dataset_10 with more and more pairs, with and without the start of the heuristic."""
+    X, Y, Z = load("dataset_10")
+    test, out = np.arange(32001, len(X)), {}
+    for warm in (False, True):
+        out["with start" if warm else "without start"] = rows = {}
+        for n in (250, 500, 1000, 2000, 4000) + ((8000, 16000) if warm else ()):
+            model = timed(TwoClustersMIP(n_clusters=3, time_limit=120, warm_start=warm), X[:n], Y[:n])
+            rows[n] = scores(model, X, Y, Z, np.arange(n), test) | {"error": model.total_error, "bound": model.bound}
+            print(warm, n, rows[n], flush=True)
     return out
 
 
@@ -178,39 +217,104 @@ def fit_cars(K, cars, chosen, seed=123):
                  *to_pairs(cars, chosen), 5)
 
 
+def published_logit(data, chosen, customer, electric, methanol):
+    """Log-likelihood of the simple logit in Table 3 of McFadden and Train (2000), which is -7391.83."""
+    column = {c: data[:, :, i] for i, c in enumerate(CRITERIA)}
+    size = sum(level * column[f"size={level}"] for level in range(4))
+    college, big, short = (customer[c].to_numpy()[:, None] for c in ("college", "hsg2", "coml5"))
+    ev, met = column[f"fuel={electric}"], column[f"fuel={methanol}"]
+    terms = [column[c] for c in DIRECTION] + [size, column["size=3"] * big]
+    terms += [column[f"type={t}"] for t in ("sportuv", "sportcar", "stwagon", "truck", "van")]
+    terms += [ev, ev * short, ev * college, column["fuel=cng"], met, met * college]
+    A = np.stack(terms, axis=2)
+    A = A / A.std(axis=(0, 1))
+
+    def loss(w):
+        log_p = log_softmax(A @ w, axis=1)
+        own = np.arange(len(A)), chosen
+        return -log_p[own].sum(), np.einsum("ij,ijk->k", np.exp(log_p), A) - A[own].sum(axis=0)
+    return -float(minimize(loss, np.zeros(A.shape[2]), jac=True, method="BFGS").fun)
+
+
+def held_out(task):
+    """Scores of K clusters on one fold, trained on the others."""
+    K, cars, chosen, fold, f = task
+    return car_scores(fit_cars(K, cars[fold != f], chosen[fold != f]), cars[fold == f], chosen[fold == f])
+
+
 def cars():
     data, chosen, customer = load_cars("data")
-    fold = np.random.RandomState(0).permutation(len(data)) % 5
-    shuffled = np.random.RandomState(1).randint(0, 6, len(data))  # choices with no preference behind them
-    out, reference = {"clusters": {}}, None
-    for K in range(1, 7):
-        parts = [car_scores(fit_cars(K, data[fold != f], chosen[fold != f]), data[fold == f], chosen[fold == f]) for f in range(5)]
-        ll = np.concatenate([p["log_likelihood"] for p in parts])
-        reference = ll if reference is None else reference
-        gain = ll - reference
-        row = {name: float(np.concatenate([p[name] for p in parts]).mean()) for name in ("log_likelihood", "first", "best_of_a_cluster")}
-        row |= {"explained": float(np.mean([p["explained"] for p in parts])),
-                "gain_over_one": float(gain.mean()), "gain_error": float(gain.std() / np.sqrt(len(gain)))}
-        if K <= 4:
-            null = [car_scores(fit_cars(K, data[fold != f], shuffled[fold != f]), data[fold == f], shuffled[fold == f]) for f in range(2)]
-            row["explained_random_choices"] = float(np.mean([p["explained"] for p in null]))
-        out["clusters"][K] = row
-        print(K, row, flush=True)
-    # Is the direction that we gave to each numeric criterion right? Offer the model both directions.
+    n = len(data)
+    folds = [np.random.RandomState(seed).permutation(n) % 5 for seed in range(3)]  # three ways to split the customers
+    shuffled = np.random.RandomState(1).randint(0, 6, n)  # choices with no preference behind them
     n_numeric = len(DIRECTION)
+    # the same cars with one more 0/1 criterion for each position in the list of six
+    placed = np.concatenate([data, np.broadcast_to(np.eye(6), (n, 6, 6))], axis=2)
+    # the same cars with each numeric criterion in both directions
     both = np.concatenate([data, -data[:, :, :n_numeric]], axis=2)
-    parts = [car_scores(fit_cars(1, both[fold != f], chosen[fold != f]), both[fold == f], chosen[fold == f]) for f in range(5)]
+
+    runs = {("real", K, s): (K, data, chosen, folds[s]) for K in range(1, 7) for s in range(3)}
+    runs |= {("random", K, 0): (K, data, shuffled, folds[0]) for K in range(1, 5)}
+    runs |= {("position", K, s): (K, placed, chosen, folds[s]) for K in (1, 2, 4) for s in range(3)}
+    runs |= {("directions", 1, 0): (1, both, chosen, folds[0])}
+    with ProcessPoolExecutor(8) as pool:
+        parts = list(pool.map(held_out, [(*run, f) for run in runs.values() for f in range(5)]))
+    results = {}
+    for index, (key, (_, _, _, fold)) in enumerate(runs.items()):
+        five = parts[5 * index: 5 * index + 5]
+        ll = np.empty(n)
+        for f in range(5):
+            ll[fold == f] = five[f]["log_likelihood"]
+        results[key] = {"ll": ll, "explained": float(np.mean([p["explained"] for p in five])),
+                        "first": float(np.concatenate([p["first"] for p in five]).mean())}
+
+    def summary(name, K):
+        """Mean over the three splits. The error is the one of a mean over customers."""
+        splits = range(3) if (name, K, 1) in results else range(1)
+        gains = np.array([results[name, K, s]["ll"] - results[name, 1, s]["ll"] for s in splits])
+        mean = {m: float(np.mean([results[name, K, s][m] for s in splits])) for m in ("first", "explained")}
+        return mean | {"log_likelihood": float(np.mean([results[name, K, s]["ll"].mean() for s in splits])),
+                       "gain_over_one": float(gains.mean()), "gain_error": float(gains.mean(axis=0).std() / np.sqrt(n)),
+                       "gain_by_split": gains.mean(axis=1).tolist()}
+
+    out = {"published_logit": {"names corrected": published_logit(data, chosen, customer, "electric", "methanol"),
+                               "names of the file": published_logit(data, chosen, customer, "methanol", "electric")}}
+    out |= {"clusters": {K: summary("real", K) for K in range(1, 7)}}
+    for K in range(1, 5):
+        out["clusters"][K]["explained_random_choices"] = summary("random", K)["explained"]
+    out["score_error"] = float(np.mean([results["real", 1, s]["ll"].std() for s in range(3)]) / np.sqrt(n))
+    out["position"] = {K: summary("position", K) for K in (1, 2, 4)}
+    alone = np.concatenate([np.log(np.bincount(chosen[f0 != f], minlength=6) / (f0 != f).sum())[chosen[f0 == f]]
+                            for f0 in folds for f in range(5)])
+    out["position"]["alone"] = float(alone.mean())
+    out["position"]["fuel_by_position"] = {c: data[:, :, CRITERIA.index(c)].mean(axis=0).tolist() for c in CRITERIA if "fuel" in c}
+    model = fit_cars(2, placed, chosen)
+    out["position"]["weights"] = {c: (model.criterion_weights()[:, i] * model.scale).round(3).tolist() for i, c in enumerate(CRITERIA)}
+
+    # Is the direction that we gave to each numeric criterion right? Offer the model both directions.
     model = fit_cars(1, both, chosen)
     weight = model.criterion_weights()[0] * model.scale[0]
-    out["directions"] = {"log_likelihood": float(np.concatenate([p["log_likelihood"] for p in parts]).mean()),
+    out["directions"] = {"log_likelihood": summary("directions", 1)["log_likelihood"],
+                         "same_split": float(results["real", 1, 0]["ll"].mean()),
                          "weights": {c: [weight[i], weight[len(CRITERIA) + i]] for i, c in enumerate(DIRECTION)}}
+    out["always_most_chosen"] = float(np.bincount(chosen).max() / n)
 
-    out["always_most_chosen"] = float(np.bincount(chosen).max() / len(chosen))
+    # Do two halves of the customers give the same two clusters?
+    def label_of(model):
+        return choice_log_probability(model, data)[np.arange(n), chosen].argmax(axis=1)
+    whole, half = label_of(fit_cars(2, data, chosen)), np.random.RandomState(0).permutation(n) % 2
+    out["halves"] = []
+    for h in range(2):
+        model = fit_cars(2, data[half == h], chosen[half == h])
+        same = float((label_of(model) == whole).mean())
+        order = [0, 1] if same >= 0.5 else [1, 0]
+        out["halves"].append({"same_cluster": max(same, 1 - same), "weights": {
+            c: (model.criterion_weights()[order, i] * model.scale[order]).round(3).tolist() for i, c in enumerate(CRITERIA)}})
 
     out["models"] = {}
     for K in (2, 3, 4):
         models = [fit_cars(K, data, chosen, seed) for seed in range(4)]
-        labels = [choice_log_probability(m, data)[np.arange(len(data)), chosen].argmax(axis=1) for m in models]
+        labels = [label_of(m) for m in models]
         model, label = models[0], labels[0]
         out["models"][K] = {
             "loss_by_seed": [m.loss for m in models],
@@ -219,16 +323,6 @@ def cars():
             "weights": {c: (model.criterion_weights()[:, i] * model.scale).round(3).tolist() for i, c in enumerate(CRITERIA)},
             "profile": {c: [float(customer[c][label == k].mean()) for k in range(K)] for c in customer},
             "bought": {c: [float(data[np.arange(len(data)), chosen][label == k, i].mean()) for k in range(K)] for i, c in enumerate(CRITERIA)}}
-
-    figure, axis = plt.subplots(figsize=(4.2, 2.3))
-    ks = list(out["clusters"])[1:]
-    axis.errorbar(ks, [out["clusters"][K]["gain_over_one"] for K in ks], [out["clusters"][K]["gain_error"] for K in ks],
-                  color=BLUE, marker="o", ms=6, lw=0, elinewidth=2)
-    axis.axhline(0, color=INK, lw=0.8)
-    axis.set_xticks(ks)
-    axis.set_xlabel("Number of clusters K")
-    axis.set_ylabel("Gain per new customer")
-    save(figure, "cars_clusters")
 
     names = {"price": "Low price", "range": "Range", "acc": "Fast acceleration", "speed": "Top speed", "pollution": "Low pollution",
              "space": "Luggage space", "cost": "Low cost per mile", "station": "Many stations", "fuel=gasoline": "Gasoline",
@@ -251,7 +345,7 @@ if __name__ == "__main__":
     os.makedirs("results", exist_ok=True)
     path = "results/results.json"
     results = json.load(open(path)) if os.path.exists(path) else {}
-    parts = {"mip": mip, "heuristic": heuristic, "cars": cars}
+    parts = {"mip": mip, "scaling": scaling, "heuristic": heuristic, "cars": cars}
     for name in sys.argv[1:] or parts:
         results[name] = json.loads(json.dumps(parts[name](), default=float))
         json.dump(results, open(path, "w"), indent=1)

@@ -17,6 +17,10 @@ LEVELS = {
     "type": ["regcar", "sportuv", "sportcar", "stwagon", "truck", "van"],
     "fuel": ["gasoline", "methanol", "cng", "electric"],
 }
+# The file has these two names the wrong way round. Its "methanol" cars have no emissions, a range of
+# 50 to 200 miles and no station, so they are electric. With the names exchanged, a simple logit also
+# gives the results that McFadden and Train published.
+FUEL_FIX = {"methanol": "electric", "electric": "methanol"}
 CUSTOMER = ["college", "hsg2", "coml5"]
 CRITERIA = list(DIRECTION) + [f"{name}={level}" for name, levels in LEVELS.items() for level in levels]
 
@@ -24,6 +28,8 @@ CRITERIA = list(DIRECTION) + [f"{name}={level}" for name, levels in LEVELS.items
 def load_cars(path_to_data):
     """Returns cars (n_customers, 6, n_criteria), chosen (n_customers,) and the customer table."""
     table = pd.read_csv(os.path.join(path_to_data, "cars", "car.csv.gz"))
+    for a in range(1, N_CARS + 1):
+        table[f"fuel{a}"] = table[f"fuel{a}"].replace(FUEL_FIX)
     cars = []
     for a in range(1, N_CARS + 1):
         columns = [sign * table[f"{name}{a}"].astype(float) for name, sign in DIRECTION.items()]

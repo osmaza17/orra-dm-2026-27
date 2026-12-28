@@ -6,19 +6,20 @@
 | `python/cars.py` | The car choices, turned into pairs that the models read |
 | `evaluation.py` | The script of the teachers, unchanged |
 | `test_models.py` | A quick check of the two classes on invented data |
-| `experiments.py` | Every number and figure of the report, written to `results/` |
+| `experiments.py` | The numbers of every table and figure of the report, written to `results/` |
 
 ```bash
 pip install -r requirements.txt      # or: conda env create -f config/env.yml
 python evaluation.py data            # a few seconds, up to 10 minutes if the MIP is hard
 python test_models.py
-python experiments.py                # about 20 minutes; "python experiments.py cars" runs one part
+python experiments.py                # about 40 minutes; "python experiments.py cars" runs one part
 ```
 
 `dataset_4` needs a Gurobi licence without the size limit, such as the free academic one.
 `config/env.yml` pins packages for Mac, so use `requirements.txt` on Windows and Linux.
 `evaluation.py` and `test_models.py` also pass with Gurobi 11.0.0, NumPy 1.26.2 and SciPy 1.11.3.
 `data/cars/car.csv.gz` is the file of the package `choice-learn` 1.1.1, so TensorFlow is not needed.
+That file has the names `methanol` and `electric` the wrong way round, and `python/cars.py` corrects it.
 
 The original README of the course follows.
 

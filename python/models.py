@@ -1,4 +1,5 @@
 import pickle
+from functools import lru_cache
 from abc import abstractmethod
 
 import gurobipy as gp
@@ -212,6 +213,12 @@ class UTAModel(BaseModel):
         return self.weights.sum(axis=2)
 
 
+@lru_cache
+def gurobi_env():
+    """One environment for all the models: an academic web licence allows few open sessions."""
+    return gp.Env(params={"OutputFlag": 0})
+
+
 class TwoClustersMIP(UTAModel):
     """Mixed-integer program that finds the clusters and their UTA functions at once.
 
@@ -223,7 +230,7 @@ class TwoClustersMIP(UTAModel):
     with M = 1 + epsilon, enough because every value is between 0 and 1.
     """
 
-    def __init__(self, n_pieces=5, n_clusters=2, epsilon=1e-3, time_limit=600, verbose=False):
+    def __init__(self, n_pieces=5, n_clusters=2, epsilon=1e-3, time_limit=600, verbose=False, warm_start=True):
         """
         Parameters
         ----------
@@ -235,11 +242,14 @@ class TwoClustersMIP(UTAModel):
             Smallest advantage of the preferred product that counts as a preference.
         time_limit: float
             Seconds that Gurobi may use. The best solution found so far is kept.
+        warm_start: bool
+            Give Gurobi the solution of HeuristicModel as its first solution.
         """
         super().__init__(n_pieces, n_clusters)
         self.epsilon = epsilon
         self.time_limit = time_limit
         self.verbose = verbose
+        self.warm_start = warm_start
         self.seed = 123
 
     def fit(self, X, Y):
@@ -248,7 +258,8 @@ class TwoClustersMIP(UTAModel):
         P, Q = D.shape
         K, eps = self.n_clusters, self.epsilon
 
-        with gp.Env(params={"OutputFlag": int(self.verbose)}) as env, gp.Model(env=env) as model:
+        with gp.Model(env=gurobi_env()) as model:
+            model.Params.OutputFlag = int(self.verbose)
             model.Params.TimeLimit = self.time_limit
             model.Params.Seed = self.seed
             w = model.addMVar((K, Q), lb=0, ub=1, name="w")
@@ -261,6 +272,12 @@ class TwoClustersMIP(UTAModel):
             for k in range(K - 1):  # the clusters are interchangeable: order them by their first criterion
                 model.addConstr(w[k, : self.n_pieces].sum() >= w[k + 1, : self.n_pieces].sum())
             model.setObjective(sigma.sum(), GRB.MINIMIZE)
+
+            if self.warm_start:  # with the clusters in the order that the model asks for
+                start = HeuristicModel(K, self.n_pieces, seed=self.seed).fit(X, Y)
+                increments = start.weights[np.argsort(-start.criterion_weights()[:, 0])].reshape(K, Q)
+                w.Start = increments / increments.sum(axis=1, keepdims=True)
+                z.Start = np.eye(K)[(D @ increments.T).argmax(axis=1)]
 
             model.optimize()
             if model.SolCount == 0:
@@ -294,7 +311,7 @@ class HeuristicModel(UTAModel):
     of the five others. The argument pairs_per_decision of fit keeps them in the same cluster.
     """
 
-    def __init__(self, n_clusters=3, n_pieces=5, sharpness=3.0, penalty=1e-6, n_starts=12, sample_size=4000, seed=123):
+    def __init__(self, n_clusters=3, n_pieces=5, sharpness=3.0, penalty=1e-6, n_starts=40, sample_size=4000, seed=123):
         """
         Parameters
         ----------
@@ -344,10 +361,10 @@ class HeuristicModel(UTAModel):
         self.start_losses = []
         best = None
         for _ in range(self.n_starts):
-            # each cluster starts with its own random importance of the criteria
-            importance = rng.dirichlet(np.ones(X.shape[1]), size=K).repeat(self.n_pieces, axis=1)
+            # random value functions, with a large scale: a small one ends more often in a poor local minimum
+            start = 150 * rng.dirichlet(np.full(Q, 0.5), size=K)
             # the starts use a larger penalty, which makes them faster
-            result = self._descend(10 * importance, sample, size, max(self.penalty, 1e-4), 300)
+            result = self._descend(start, sample, size, max(self.penalty, 1e-5), 300)
             self.start_losses.append(result.fun)
             if best is None or result.fun < best.fun:
                 best = result
