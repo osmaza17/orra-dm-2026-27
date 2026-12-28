@@ -1,0 +1,448 @@
+{
+ "heuristic": {
+  "seeds": {
+   "0": {
+    "train_explained": 0.9995312646479797,
+    "test_explained": 0.9992500937382827,
+    "test_rand": 0.9696745719285089,
+    "seconds": 5.62116003036499
+   },
+   "1": {
+    "train_explained": 0.9995625136714478,
+    "test_explained": 0.9992500937382827,
+    "test_rand": 0.9698389888763904,
+    "seconds": 4.5873706340789795
+   },
+   "2": {
+    "train_explained": 0.9995000156245117,
+    "test_explained": 0.9993750781152356,
+    "test_rand": 0.9701638545181852,
+    "seconds": 4.1669981479644775
+   },
+   "3": {
+    "train_explained": 0.9995312646479797,
+    "test_explained": 0.9992500937382827,
+    "test_rand": 0.9701591363579553,
+    "seconds": 4.929675340652466
+   },
+   "4": {
+    "train_explained": 0.9994375175775757,
+    "test_explained": 0.999000124984377,
+    "test_rand": 0.9701591363579553,
+    "seconds": 3.640577793121338
+   }
+  },
+  "sharpness": {
+   "1": {
+    "train_explained": 0.9983438017561951,
+    "test_explained": 0.9975003124609424,
+    "test_rand": 0.9758876077990252,
+    "seconds": 3.686852216720581
+   },
+   "2": {
+    "train_explained": 0.9994375175775757,
+    "test_explained": 0.999000124984377,
+    "test_rand": 0.9738785151856018,
+    "seconds": 4.365926742553711
+   },
+   "3": {
+    "train_explained": 0.9995000156245117,
+    "test_explained": 0.9992500937382827,
+    "test_rand": 0.9696786026746657,
+    "seconds": 4.670104265213013
+   },
+   "5": {
+    "train_explained": 0.9992812724602356,
+    "test_explained": 0.9986251718535183,
+    "test_rand": 0.959875390576178,
+    "seconds": 4.275723218917847
+   },
+   "10": {
+    "train_explained": 0.9991875253898316,
+    "test_explained": 0.9985001874765654,
+    "test_rand": 0.9508600799900012,
+    "seconds": 5.197497844696045
+   },
+   "30": {
+    "train_explained": 0.9989375332020874,
+    "test_explained": 0.9986251718535183,
+    "test_rand": 0.9435788651418573,
+    "seconds": 5.477609157562256
+   }
+  },
+  "clusters": {
+   "1": {
+    "train_explained": 0.6393550201556202,
+    "test_explained": 0.6394200724909387,
+    "test_rand": 0.3332982127234096,
+    "seconds": 1.0216689109802246
+   },
+   "2": {
+    "train_explained": 0.907877878816287,
+    "test_explained": 0.9108861392325959,
+    "test_rand": 0.6952992125984252,
+    "seconds": 10.16900634765625
+   },
+   "3": {
+    "train_explained": 0.9995000156245117,
+    "test_explained": 0.9992500937382827,
+    "test_rand": 0.9696786026746657,
+    "seconds": 4.763996124267578
+   },
+   "4": {
+    "train_explained": 0.9996875097653198,
+    "test_explained": 0.9986251718535183,
+    "test_rand": 0.8411030183727034,
+    "seconds": 6.542374849319458
+   },
+   "5": {
+    "train_explained": 0.9997187587887878,
+    "test_explained": 0.9982502187226596,
+    "test_rand": 0.7258539870016248,
+    "seconds": 6.17473292350769
+   },
+   "6": {
+    "train_explained": 0.999937501953064,
+    "test_explained": 0.9996250468691413,
+    "test_rand": 0.7050274653168354,
+    "seconds": 7.087334156036377
+   }
+  },
+  "pieces": {
+   "1": {
+    "train_explained": 0.9748445361082466,
+    "test_explained": 0.973753280839895,
+    "test_rand": 0.7423402074740657,
+    "seconds": 2.988410711288452
+   },
+   "2": {
+    "train_explained": 0.9828442861160589,
+    "test_explained": 0.982252218472691,
+    "test_rand": 0.823801806024247,
+    "seconds": 3.4569528102874756
+   },
+   "3": {
+    "train_explained": 0.9888753476453861,
+    "test_explained": 0.9885014373203349,
+    "test_rand": 0.8639874703162105,
+    "seconds": 4.03371524810791
+   },
+   "5": {
+    "train_explained": 0.9995000156245117,
+    "test_explained": 0.9992500937382827,
+    "test_rand": 0.9696786026746657,
+    "seconds": 6.337900161743164
+   },
+   "8": {
+    "train_explained": 0.9972188369113465,
+    "test_explained": 0.9953755780527435,
+    "test_rand": 0.9502057867766529,
+    "seconds": 8.221416711807251
+   },
+   "10": {
+    "train_explained": 0.9995312646479797,
+    "test_explained": 0.9983752030996126,
+    "test_rand": 0.9705206224221973,
+    "seconds": 9.60045862197876
+   }
+  },
+  "k-means": {
+   "train_explained": 0.9826255429517827,
+   "test_explained": 0.9828771403574553,
+   "test_rand": 0.8517099112610924,
+   "seconds": 2.4016177654266357
+  },
+  "weights": [
+   [
+    0.134,
+    0.0,
+    0.052,
+    0.347,
+    0.025,
+    0.0,
+    0.063,
+    0.108,
+    0.023,
+    0.247
+   ],
+   [
+    0.068,
+    0.072,
+    0.011,
+    0.013,
+    0.018,
+    0.557,
+    0.053,
+    0.119,
+    0.087,
+    0.001
+   ],
+   [
+    0.335,
+    0.333,
+    0.04,
+    0.178,
+    0.001,
+    0.0,
+    0.097,
+    0.0,
+    0.016,
+    0.0
+   ]
+  ],
+  "start_losses": [
+   0.2922,
+   0.2922,
+   0.2922,
+   0.2922,
+   0.2932,
+   0.2944,
+   0.2944,
+   0.305,
+   0.3071,
+   0.3114,
+   0.3114,
+   0.3453
+  ]
+ },
+ "mip": {
+  "full": {
+   "train_explained": 1.0,
+   "test_explained": 1.0,
+   "test_rand": 0.999,
+   "seconds": 3.2350149154663086,
+   "error": 0.0
+  },
+  "weights": [
+   [
+    0.226,
+    0.012,
+    0.506,
+    0.257
+   ],
+   [
+    0.015,
+    0.4,
+    0.585,
+    0.0
+   ]
+  ],
+  "splits": {
+   "0": {
+    "MIP": {
+     "train_explained": 1.0,
+     "test_explained": 0.9875,
+     "test_rand": 0.995,
+     "seconds": 10.13375210762024
+    },
+    "heuristic": {
+     "train_explained": 0.98625,
+     "test_explained": 0.97,
+     "test_rand": 0.9900250626566416,
+     "seconds": 0.9310793876647949
+    },
+    "mixture (t = 1)": {
+     "train_explained": 0.715,
+     "test_explained": 0.69,
+     "test_rand": 0.6559398496240602,
+     "seconds": 1.7194561958312988
+    }
+   },
+   "1": {
+    "MIP": {
+     "train_explained": 1.0,
+     "test_explained": 0.9875,
+     "test_rand": 0.995,
+     "seconds": 33.90941143035889
+    },
+    "heuristic": {
+     "train_explained": 0.99375,
+     "test_explained": 0.9925,
+     "test_rand": 0.9850751879699248,
+     "seconds": 0.9389619827270508
+    },
+    "mixture (t = 1)": {
+     "train_explained": 0.534375,
+     "test_explained": 0.4775,
+     "test_rand": 0.5423684210526316,
+     "seconds": 1.2028820514678955
+    }
+   },
+   "2": {
+    "MIP": {
+     "train_explained": 1.0,
+     "test_explained": 0.9925,
+     "test_rand": 0.9900250626566416,
+     "seconds": 4.47373366355896
+    },
+    "heuristic": {
+     "train_explained": 0.99375,
+     "test_explained": 0.985,
+     "test_rand": 0.995,
+     "seconds": 1.1597180366516113
+    },
+    "mixture (t = 1)": {
+     "train_explained": 0.5975,
+     "test_explained": 0.56,
+     "test_rand": 0.49976190476190474,
+     "seconds": 1.2573235034942627
+    }
+   },
+   "3": {
+    "MIP": {
+     "train_explained": 1.0,
+     "test_explained": 0.995,
+     "test_rand": 1.0,
+     "seconds": 5.707072734832764
+    },
+    "heuristic": {
+     "train_explained": 0.993125,
+     "test_explained": 0.98,
+     "test_rand": 0.995,
+     "seconds": 0.9902939796447754
+    },
+    "mixture (t = 1)": {
+     "train_explained": 0.52,
+     "test_explained": 0.4775,
+     "test_rand": 0.5048120300751879,
+     "seconds": 1.3130145072937012
+    }
+   },
+   "4": {
+    "MIP": {
+     "train_explained": 1.0,
+     "test_explained": 0.9925,
+     "test_rand": 1.0,
+     "seconds": 1.826122522354126
+    },
+    "heuristic": {
+     "train_explained": 0.994375,
+     "test_explained": 0.985,
+     "test_rand": 0.9900250626566416,
+     "seconds": 2.0055956840515137
+    },
+    "mixture (t = 1)": {
+     "train_explained": 0.805,
+     "test_explained": 0.7975,
+     "test_rand": 0.501203007518797,
+     "seconds": 2.542072296142578
+    }
+   }
+  },
+  "epsilon": {
+   "0": {
+    "train_explained": 0.9875,
+    "test_explained": 0.9875,
+    "test_rand": 0.9900250626566416,
+    "seconds": 31.752757787704468,
+    "error": 0.0,
+    "bound": 0.0
+   },
+   "0.0001": {
+    "train_explained": 1.0,
+    "test_explained": 0.99,
+    "test_rand": 0.9801503759398497,
+    "seconds": 0.6394705772399902,
+    "error": 0.0,
+    "bound": 0.0
+   },
+   "0.001": {
+    "train_explained": 1.0,
+    "test_explained": 0.9875,
+    "test_rand": 0.995,
+    "seconds": 9.413898706436157,
+    "error": 0.0,
+    "bound": 0.0
+   },
+   "0.002": {
+    "train_explained": 0.999375,
+    "test_explained": 0.995,
+    "test_rand": 0.9850751879699248,
+    "seconds": 60.11582112312317,
+    "error": 0.008990295071443725,
+    "bound": 0.0
+   },
+   "0.005": {
+    "train_explained": 0.996875,
+    "test_explained": 0.9875,
+    "test_rand": 0.9900250626566416,
+    "seconds": 60.17587399482727,
+    "error": 0.12475128749887313,
+    "bound": 0.0
+   },
+   "0.01": {
+    "train_explained": 0.993125,
+    "test_explained": 0.985,
+    "test_rand": 0.995,
+    "seconds": 60.22366952896118,
+    "error": 0.47894349937176317,
+    "bound": 0.0
+   },
+   "0.02": {
+    "train_explained": 0.98875,
+    "test_explained": 0.975,
+    "test_rand": 1.0,
+    "seconds": 60.248902320861816,
+    "error": 1.685957565404842,
+    "bound": 0.05093596541360406
+   },
+   "0.05": {
+    "train_explained": 0.976875,
+    "test_explained": 0.9675,
+    "test_rand": 0.9900250626566416,
+    "seconds": 60.31813597679138,
+    "error": 8.960308318467426,
+    "bound": 0.7353451480674769
+   }
+  },
+  "reversed": {
+   "0.05": {
+    "explained": 1.0,
+    "rand": 0.9960060030015008,
+    "error": 0.0
+   },
+   "0.1": {
+    "explained": 1.0,
+    "rand": 0.9970030015007504,
+    "error": 0.0
+   }
+  },
+  "scaling": {
+   "250": {
+    "train_explained": 1.0,
+    "test_explained": 0.9007748062984254,
+    "test_rand": 0.5687901234290228,
+    "seconds": 0.12168645858764648,
+    "error": 0.0
+   },
+   "500": {
+    "train_explained": 1.0,
+    "test_explained": 0.8874031492126968,
+    "test_rand": 0.5572409547281971,
+    "seconds": 0.7671413421630859,
+    "error": 0.0
+   },
+   "1000": {
+    "train_explained": 1.0,
+    "test_explained": 0.941764558860285,
+    "test_rand": 0.5830856371646371,
+    "seconds": 38.631327867507935,
+    "error": 0.0
+   },
+   "2000": {
+    "train_explained": 0.988,
+    "test_explained": 0.9600099975006249,
+    "test_rand": 0.627929631765287,
+    "seconds": 120.39602851867676,
+    "error": 0.13630645463554125
+   },
+   "4000": {
+    "train_explained": 0.982,
+    "test_explained": 0.9677580604848788,
+    "test_rand": 0.7110947235069748,
+    "seconds": 120.49171543121338,
+    "error": 0.353169407609789
+   }
+  }
+ }
+}
